@@ -61,7 +61,7 @@ export default function StoryDetailsModal({ story, onClose }) {
         <header className="story-modal-header" style={{ '--story-accent': story.color }}>
           <div className="story-modal-title-row">
             {story.coverImage
-              ? <img src={story.coverImage} alt="" className="story-modal-cover" />
+              ? <img crossOrigin="anonymous" src={story.coverImage} alt="" className="story-modal-cover" />
               : <span className="story-modal-cover story-modal-cover-fallback" aria-hidden="true">📖</span>}
             <div>
               <p className="story-modal-eyebrow">Ulat ng kuwento</p>

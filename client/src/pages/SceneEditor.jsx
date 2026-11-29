@@ -159,6 +159,7 @@ function loadImage(src) {
   if (imageCache.has(src)) return Promise.resolve(imageCache.get(src));
   return new Promise((resolve, reject) => {
     const el = new window.Image();
+    el.crossOrigin = 'anonymous';
     el.onload = () => {
       imageCache.set(src, el);
       resolve(el);
@@ -820,7 +821,7 @@ export default function SceneEditor({ storyId, scene, onClose, notify = () => {}
                     onDoubleClick={() => addObject(a.url)}
                   >
                     <div className="se-asset-img se-checker">
-                      <img src={a.url} alt="" draggable={false} />
+                      <img crossOrigin="anonymous" src={a.url} alt="" draggable={false} />
                     </div>
                     <button type="button" className="ed-btn ed-btn-primary" onClick={() => addObject(a.url)}>
                       + Idagdag sa eksena
@@ -943,7 +944,7 @@ export default function SceneEditor({ storyId, scene, onClose, notify = () => {}
 
             {canvasDrop && !preview && <div className="se-dropping">Ihulog para idagdag sa eksena</div>}
           </div>
-          {assetDrag && <img className="se-drag-ghost" src={assetDrag.src} alt="" style={{ left: assetDrag.clientX, top: assetDrag.clientY }} />}
+          {assetDrag && <img className="se-drag-ghost" crossOrigin="anonymous" src={assetDrag.src} alt="" style={{ left: assetDrag.clientX, top: assetDrag.clientY }} />}
 
           <p className="se-hint">
             {preview
@@ -1049,7 +1050,7 @@ export default function SceneEditor({ storyId, scene, onClose, notify = () => {}
                       onClick={() => setSelectedId(o.id)}
                     >
                       <span className="se-layer-img se-checker">
-                        <img src={o.src} alt="" />
+                        <img crossOrigin="anonymous" src={o.src} alt="" />
                       </span>
                       <span className="se-layer-name">Larawan {objects.indexOf(o) + 1}</span>
                       <small>{Math.round(o.opacity * 100)}%</small>

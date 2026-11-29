@@ -53,9 +53,10 @@ export default defineConfig(({ mode }) => {
             urlPattern: storyAssetPattern,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'story-assets-v1',
+              cacheName: 'story-assets-v2',
               cacheableResponse: { statuses: [0, 200] },
-              expiration: { maxEntries: 1000, maxAgeSeconds: 60 * 60 * 24 * 365, purgeOnQuotaError: true },
+              rangeRequests: true,
+              expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 365, purgeOnQuotaError: true },
             },
           },
         ],

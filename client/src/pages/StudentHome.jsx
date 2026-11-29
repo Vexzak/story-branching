@@ -64,7 +64,7 @@ export default function StudentHome() {
               >
                 <span className="kids-cover">
                   {story.cover_image_path ? (
-                    <img src={story.cover_image_path} alt="" loading="lazy" />
+                    <img crossOrigin="anonymous" src={story.cover_image_path} alt="" loading="lazy" />
                   ) : (
                     <span className="kids-cover-fallback">📖</span>
                   )}

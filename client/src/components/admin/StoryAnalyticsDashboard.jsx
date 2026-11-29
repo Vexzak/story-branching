@@ -41,7 +41,7 @@ function SummaryCard({ label, value, hint, accent, icon, text, trend }) {
 function StoryCard({ story, onClick, disabled = false }) {
   return (
     <button type="button" className="analytics-story-card" style={{ '--story-accent': story.color }} onClick={onClick} disabled={disabled}>
-      {story.coverImage ? <img src={story.coverImage} alt="" className="analytics-story-cover" /> : <span className="analytics-story-cover-fallback" aria-hidden="true">📖</span>}
+      {story.coverImage ? <img crossOrigin="anonymous" src={story.coverImage} alt="" className="analytics-story-cover" /> : <span className="analytics-story-cover-fallback" aria-hidden="true">📖</span>}
       <span className="analytics-story-card-body">
         <strong className="analytics-story-title">{story.title}</strong>
         <span className="analytics-progress-label"><span>Pagkumpleto</span><b>{story.hasData ? `${story.successRate}%` : 'Wala pang datos ng paglalaro'}</b></span>

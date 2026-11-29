@@ -835,7 +835,7 @@ export default function StoryConfiguration() {
         {sequenceDraft.map((s, index) => (
           <article key={s.id} className="ed-story-tile">
             <div className="ed-story-thumb">
-              {s.cover_image_path ? <img src={s.cover_image_path} alt="" /> : <span>Walang larawan sa pabalat</span>}
+              {s.cover_image_path ? <img crossOrigin="anonymous" src={s.cover_image_path} alt="" /> : <span>Walang larawan sa pabalat</span>}
               <span className="ed-story-thumb-title">{s.title}</span>
               <div className="ed-story-thumb-controls">
                 <span className={s.status === 'published' ? 'ed-pill ed-pill-live' : 'ed-pill'}>
@@ -1500,7 +1500,7 @@ function StoryEditor({ storyId, onClose }) {
             <span className="ed-label">Larawan sa pabalat</span>
             <div className="ed-media">
               {story.cover_image_path ? (
-                <img className="ed-media-preview" src={story.cover_image_path} alt="Silip sa pabalat" />
+                <img className="ed-media-preview" crossOrigin="anonymous" src={story.cover_image_path} alt="Silip sa pabalat" />
               ) : (
                 <div className="ed-media-empty">Wala pang larawan sa pabalat</div>
               )}
@@ -1819,6 +1819,7 @@ function StoryEditor({ storyId, onClose }) {
                     {currentScene?.background_image_path ? (
                       <img
                         className="ed-media-preview"
+                        crossOrigin="anonymous"
                         src={currentScene.background_image_path}
                         alt="Background preview"
                       />
@@ -2150,6 +2151,7 @@ function StoryEditor({ storyId, onClose }) {
                   {previewObjects.map((object) => (
                     <img
                       key={object.id}
+                      crossOrigin="anonymous"
                       src={object.src}
                       alt=""
                       draggable={false}

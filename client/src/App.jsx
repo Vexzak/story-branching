@@ -99,15 +99,6 @@ function AuthProvider({ children }) {
     };
   }, [loadProfile]);
 
-  useEffect(() => {
-    if (profile?.role !== 'student') return;
-    // Keep a copy of published story content for the offline player. The API
-    // wrapper falls back to this saved response when the network is unavailable.
-    apiFetch('/stories/offline-pack').catch((err) => {
-      console.warn('Could not refresh offline story data:', err.message);
-    });
-  }, [profile]);
-
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setProfile(null);
@@ -280,6 +271,12 @@ export default function App() {
   const location = useLocation();
   const isPlayingStory = location.pathname.startsWith('/play/');
   const isAdminPage = location.pathname === '/admin' || location.pathname.startsWith('/admin/');
+
+  useEffect(() => {
+    if (location.pathname !== '/home' || window.sessionStorage.getItem('pending-sw-reload') !== '1') return;
+    window.sessionStorage.removeItem('pending-sw-reload');
+    window.location.reload();
+  }, [location.pathname]);
 
   useEffect(() => {
     initializeBackgroundMusic();

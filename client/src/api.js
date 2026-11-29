@@ -18,7 +18,8 @@ export async function apiFetch(path, options = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
 
   const offlineCacheable = method === 'GET' && (
-    ['/me', '/stories', '/stories/offline-pack'].includes(path) ||
+    ['/me', '/stories'].includes(path) ||
+    path.startsWith('/stories/offline-pack/') ||
     /^\/sessions\/entry\/[0-9a-f-]+$/i.test(path)
   );
   let cacheKey = null;

@@ -2,61 +2,15 @@ import { Router } from 'express';
 import { supabaseAdmin } from '../supabase.js';
 import { requireAuth } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
-import { env } from '../env.js';
 
 const router = Router();
-
-// Public, read-only inventory used by the PWA's first-run asset downloader.
-// URLs are sourced only from published story versions and the story media
-// bucket, so drafts and unrelated storage objects are never exposed/cached.
-router.get('/assets', async (_req, res, next) => {
-  try {
-    const { data: stories, error: storiesError } = await supabaseAdmin
-      .from('stories')
-      .select('published_version_id, cover_image_path, background_music_path')
-      .eq('status', 'published')
-      .eq('is_private', false)
-      .not('published_version_id', 'is', null);
-    if (storiesError) throw storiesError;
-
-    const versionIds = [...new Set((stories ?? []).map((story) => story.published_version_id))];
-    const versions = versionIds.length
-      ? await supabaseAdmin.from('story_versions').select('content').in('id', versionIds)
-      : { data: [], error: null };
-    if (versions.error) throw versions.error;
-
-    const storageBase = `${env.SUPABASE_URL.replace(/\/$/, '')}/storage/v1/object/public/story-images/`;
-    const assets = new Set();
-    const addAsset = (value) => {
-      if (typeof value !== 'string' || !value.startsWith(storageBase)) return;
-      assets.add(value);
-    };
-
-    for (const story of stories ?? []) {
-      addAsset(story.cover_image_path);
-      addAsset(story.background_music_path);
-    }
-    for (const version of versions.data ?? []) {
-      for (const scene of Object.values(version.content?.scenes ?? {})) {
-        addAsset(scene.background_image_path);
-        addAsset(scene.sound_effect_path);
-        for (const object of scene.character_config?.objects ?? []) addAsset(object.src);
-      }
-    }
-
-    res.set('Cache-Control', 'no-store');
-    res.json({ assets: [...assets] });
-  } catch (err) {
-    next(err);
-  }
-});
 
 router.use(requireAuth);
 
 // A student-only copy of the published story data enables local play when the
 // service is unavailable. The offline client uses it only after API requests
 // fail; normal online progression continues through the session endpoints.
-router.get('/offline-pack', async (req, res, next) => {
+router.get('/offline-pack/:storyId', async (req, res, next) => {
   try {
     if (req.profile.role !== 'student') throw new HttpError(403, 'Only students can download story packs.');
     const { data: stories, error } = await supabaseAdmin
@@ -80,14 +34,16 @@ router.get('/offline-pack', async (req, res, next) => {
       previousStory = story;
       return { ...story, completed, unlocked };
     });
-    const ids = [...new Set((stories ?? []).map((story) => story.published_version_id).filter(Boolean))];
+    const selectedStory = studentStories.find((story) => story.id === req.params.storyId);
+    if (!selectedStory) throw new HttpError(404, 'Story not found.');
+    const ids = selectedStory.published_version_id ? [selectedStory.published_version_id] : [];
     const { data: versions, error: versionError } = ids.length
       ? await supabaseAdmin.from('story_versions').select('id, content').in('id', ids)
       : { data: [], error: null };
     if (versionError) throw versionError;
     const contents = new Map((versions ?? []).map((version) => [version.id, version.content]));
     res.set('Cache-Control', 'no-store');
-    res.json({ stories: studentStories.map((story) => ({
+    res.json({ stories: [selectedStory].map((story) => ({
       ...story,
       content: story.is_private ? null : contents.get(story.published_version_id) ?? null,
     })) });

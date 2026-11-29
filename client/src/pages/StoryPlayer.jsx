@@ -68,6 +68,7 @@ function SceneArt({ bg, objects }) {
           <img
             key={o.id}
             className="vn-art-obj"
+            crossOrigin="anonymous"
             src={o.src}
             alt=""
             draggable={false}
@@ -90,6 +91,78 @@ function SceneArt({ bg, objects }) {
 
 const objectsOf = (scene) =>
   Array.isArray(scene?.character_config?.objects) ? scene.character_config.objects : [];
+
+async function prefetchStoryAssets(pack) {
+  if ('serviceWorker' in navigator && !navigator.serviceWorker.controller) {
+    await new Promise((resolve) => {
+      const finish = () => {
+        clearTimeout(timer);
+        navigator.serviceWorker.removeEventListener('controllerchange', finish);
+        resolve();
+      };
+      const timer = window.setTimeout(finish, 2000);
+      navigator.serviceWorker.addEventListener('controllerchange', finish, { once: true });
+    });
+  }
+  const savedStory = pack?.stories?.[0];
+  const urls = new Set();
+  const audioUrls = new Set();
+  if (savedStory?.background_music_path) {
+    urls.add(savedStory.background_music_path);
+    audioUrls.add(savedStory.background_music_path);
+  }
+  for (const scene of Object.values(savedStory?.content?.scenes ?? {})) {
+    if (scene.background_image_path) urls.add(scene.background_image_path);
+    if (scene.sound_effect_path) {
+      urls.add(scene.sound_effect_path);
+      audioUrls.add(scene.sound_effect_path);
+    }
+    for (const object of objectsOf(scene)) {
+      if (object.src) urls.add(object.src);
+    }
+  }
+
+  let cursor = 0;
+  const urlsToFetch = [...urls];
+  const readyAudioUrls = new Set();
+  async function worker() {
+    while (cursor < urlsToFetch.length) {
+      const url = urlsToFetch[cursor++];
+      try {
+        const audioCache = audioUrls.has(url) ? await caches.open('story-assets-v2') : null;
+        if (audioCache) {
+          const existing = await audioCache.match(url);
+          if (existing && existing.status !== 200) await audioCache.delete(url);
+        }
+        const response = await fetch(url);
+        if (!response.ok && response.type !== 'opaque') {
+          throw new Error(`Asset request failed (${response.status})`);
+        }
+        if (audioUrls.has(url)) {
+          if (response.status !== 200) throw new Error('The full audio file was not available.');
+          await audioCache.put(url, response.clone());
+          if (!(await hasCachedFullAudio(url))) throw new Error('The full audio file was not saved to this device.');
+          readyAudioUrls.add(url);
+        }
+      } catch (error) {
+        console.warn('Could not prefetch a story asset:', error.message);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, urlsToFetch.length) }, worker));
+  return readyAudioUrls;
+}
+
+async function hasCachedFullAudio(url) {
+  if (!('caches' in window)) return false;
+  try {
+    const cache = await caches.open('story-assets-v2');
+    const response = await cache.match(url);
+    return response?.status === 200;
+  } catch {
+    return false;
+  }
+}
 
 function localScene(content, sceneId) {
   return sceneId && content?.scenes?.[sceneId] ? content.scenes[sceneId] : null;
@@ -308,6 +381,7 @@ export default function StoryPlayer() {
   const backgroundMusicRef = useRef(null);
   const [audioBlocked, setAudioBlocked] = useState(false);
   const [backgroundMusicBlocked, setBackgroundMusicBlocked] = useState(false);
+  const [prefetchedAudioUrls, setPrefetchedAudioUrls] = useState(() => new Set());
 
   const orderChoices = useCallback((data) => {
     if (!data?.session?.id || !data.scene?.id || !Array.isArray(data.scene.choices)) return data;
@@ -374,7 +448,7 @@ export default function StoryPlayer() {
         setGame(data);
       } catch (err) {
         try {
-          const savedPack = await apiFetch('/stories/offline-pack');
+          const savedPack = await apiFetch(`/stories/offline-pack/${storyId}`);
           const userId = await getStudentId();
           if (!userId) throw err;
           let progress = await loadOfflineProgress(userId, storyId);
@@ -420,6 +494,7 @@ export default function StoryPlayer() {
     setEntry(null);
     setError('');
     setSyncWarning('');
+    setPrefetchedAudioUrls(new Set());
     setBookOpen(false);
     setBookPage(0);
     (async () => {
@@ -438,9 +513,17 @@ export default function StoryPlayer() {
           }
         }
         let data = await apiFetch(`/sessions/entry/${storyId}`);
+        let savedPack = null;
+        try {
+          savedPack = await apiFetch(`/stories/offline-pack/${storyId}`);
+          const readyAudioUrls = await prefetchStoryAssets(savedPack);
+          if (active) setPrefetchedAudioUrls(readyAudioUrls);
+        } catch (prefetchError) {
+          console.warn('Could not prepare this story for offline play:', prefetchError.message);
+        }
         if (progress && (progress.actions?.length || !navigator.onLine || progressSyncFailed)) {
-          const pack = await apiFetch('/stories/offline-pack');
-          const savedGame = localGame(pack, storyId, progress);
+          savedPack ||= await apiFetch(`/stories/offline-pack/${storyId}`);
+          const savedGame = localGame(savedPack, storyId, progress);
           if (savedGame) data = { ...data, savedGame };
         }
         if (!active) return;
@@ -455,7 +538,9 @@ export default function StoryPlayer() {
         }
       } catch (err) {
         try {
-          const pack = await apiFetch('/stories/offline-pack');
+          const pack = await apiFetch(`/stories/offline-pack/${storyId}`);
+          const readyAudioUrls = await prefetchStoryAssets(pack);
+          if (active) setPrefetchedAudioUrls(readyAudioUrls);
           const savedStory = pack?.stories?.find((item) => item.id === storyId);
           const content = savedStory?.content;
           const firstScene = localScene(content, content?.starting_scene_id);
@@ -540,17 +625,28 @@ export default function StoryPlayer() {
     if (!audio) return;
     audio.pause();
     audio.currentTime = 0;
-    if (activeAudioUrl) audio.src = activeAudioUrl;
-    else audio.removeAttribute('src');
+    audio.removeAttribute('src');
     audio.load();
     if (!activeAudioUrl) return;
-    const playback = audio.play();
-    if (playback?.catch) playback.catch(() => setAudioBlocked(true));
+    let active = true;
+    (async () => {
+      const cached = prefetchedAudioUrls.has(activeAudioUrl) && await hasCachedFullAudio(activeAudioUrl);
+      if (!active) return;
+      if (!cached) {
+        setNote('Hindi naihanda ang tunog ng eksenang ito. Maaari mo pa ring ituloy ang kuwento.');
+        return;
+      }
+      audio.src = activeAudioUrl;
+      audio.load();
+      const playback = audio.play();
+      if (playback?.catch) playback.catch(() => setAudioBlocked(true));
+    })();
     return () => {
+      active = false;
       audio.pause();
       audio.currentTime = 0;
     };
-  }, [activeSceneId, activeAudioUrl, loading, !!failure]);
+  }, [activeSceneId, activeAudioUrl, loading, !!failure, prefetchedAudioUrls]);
 
   useEffect(() => {
     const audio = backgroundMusicRef.current;
@@ -558,23 +654,30 @@ export default function StoryPlayer() {
     if (!audio) return undefined;
     audio.pause();
     audio.currentTime = 0;
+    audio.removeAttribute('src');
+    audio.load();
     if (!activeBackgroundMusicUrl || loading || !shouldPlayBackgroundMusic) {
-      audio.removeAttribute('src');
-      audio.load();
       return undefined;
     }
-    audio.src = activeBackgroundMusicUrl;
-    audio.loop = true;
-    audio.volume = 0.3;
-    audio.load();
-    audio.play().catch(() => setBackgroundMusicBlocked(true));
+    let active = true;
+    (async () => {
+      const cached = prefetchedAudioUrls.has(activeBackgroundMusicUrl)
+        && await hasCachedFullAudio(activeBackgroundMusicUrl);
+      if (!active || !cached) return;
+      audio.src = activeBackgroundMusicUrl;
+      audio.loop = true;
+      audio.volume = 0.3;
+      audio.load();
+      audio.play().catch(() => setBackgroundMusicBlocked(true));
+    })();
     return () => {
+      active = false;
       audio.pause();
       audio.currentTime = 0;
       audio.removeAttribute('src');
       audio.load();
     };
-  }, [activeBackgroundMusicUrl, loading, shouldPlayBackgroundMusic]);
+  }, [activeBackgroundMusicUrl, loading, shouldPlayBackgroundMusic, prefetchedAudioUrls]);
 
   useEffect(() => () => {
     if (audioRef.current) {
@@ -585,14 +688,29 @@ export default function StoryPlayer() {
 
   const enableSceneAudio = () => {
     const audio = audioRef.current;
-    if (!audio || !activeAudioUrl) return;
-    audio.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true));
+    if (!audio || !activeAudioUrl || !prefetchedAudioUrls.has(activeAudioUrl)) return;
+    hasCachedFullAudio(activeAudioUrl).then((cached) => {
+      if (!cached) {
+        audio.pause();
+        audio.removeAttribute('src');
+        setNote('Hindi naihanda ang tunog ng eksenang ito. Maaari mo pa ring ituloy ang kuwento.');
+        return;
+      }
+      audio.play().then(() => setAudioBlocked(false)).catch(() => setAudioBlocked(true));
+    });
   };
 
   const enableBackgroundMusic = () => {
     const audio = backgroundMusicRef.current;
-    if (!audio || !activeBackgroundMusicUrl) return;
-    audio.play().then(() => setBackgroundMusicBlocked(false)).catch(() => setBackgroundMusicBlocked(true));
+    if (!audio || !activeBackgroundMusicUrl || !prefetchedAudioUrls.has(activeBackgroundMusicUrl)) return;
+    hasCachedFullAudio(activeBackgroundMusicUrl).then((cached) => {
+      if (!cached) {
+        audio.pause();
+        audio.removeAttribute('src');
+        return;
+      }
+      audio.play().then(() => setBackgroundMusicBlocked(false)).catch(() => setBackgroundMusicBlocked(true));
+    });
   };
 
   async function choose(choiceId) {
@@ -649,7 +767,7 @@ export default function StoryPlayer() {
         try {
           const userId = await getStudentId();
           if (!userId) throw err;
-          const pack = await apiFetch('/stories/offline-pack');
+          const pack = await apiFetch(`/stories/offline-pack/${storyId}`);
           const previous = await loadOfflineProgress(userId, storyId);
           const progress = {
             ...makeOfflineProgress(userId, storyId, game.scene.id, game.session.id, previous),
@@ -771,7 +889,7 @@ export default function StoryPlayer() {
   const choices = scene?.choices ?? [];
   const hasChoices = choices.length > 0;
 
-  const audioPrompt = audioBlocked && activeAudioUrl ? (
+  const audioPrompt = audioBlocked && activeAudioUrl && prefetchedAudioUrls.has(activeAudioUrl) ? (
     <button type="button" className="vn-choice" onClick={enableSceneAudio} style={{ marginBottom: 12 }}>
       Pindutin para patugtugin ang tunog ng eksena
     </button>
@@ -788,8 +906,8 @@ export default function StoryPlayer() {
         className="vn-stage"
         style={failBg && !failHasArt ? { backgroundImage: `url("${failBg}")` } : undefined}
       >
-        <audio ref={audioRef} preload="auto" aria-hidden="true" />
-        <audio ref={backgroundMusicRef} preload="none" loop aria-hidden="true" />
+        <audio ref={audioRef} preload="auto" crossOrigin="anonymous" aria-hidden="true" />
+        <audio ref={backgroundMusicRef} preload="none" loop crossOrigin="anonymous" aria-hidden="true" />
         <style>{ART_CSS}</style>
         <RotatePrompt />
         {failHasArt && <SceneArt key={`failure-${failure.scene?.id || scene?.id}`} bg={failBg} objects={failObjects} />}
@@ -823,8 +941,8 @@ export default function StoryPlayer() {
       className="vn-stage"
       style={bg && !hasArt ? { backgroundImage: `url("${bg}")` } : undefined}
     >
-      <audio ref={audioRef} preload="auto" aria-hidden="true" />
-      <audio ref={backgroundMusicRef} preload="none" loop aria-hidden="true" />
+      <audio ref={audioRef} preload="auto" crossOrigin="anonymous" aria-hidden="true" />
+      <audio ref={backgroundMusicRef} preload="none" loop crossOrigin="anonymous" aria-hidden="true" />
       <style>{ART_CSS}</style>
       <RotatePrompt />
       {hasArt && <SceneArt key={`scene-${scene?.id}`} bg={bg} objects={objects} />}
