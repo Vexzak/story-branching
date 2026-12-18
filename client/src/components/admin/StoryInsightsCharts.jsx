@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import InfoTip from './InfoTip';
 import {
   CartesianGrid, Cell, Line, LineChart, Pie, PieChart, Sector,
   ResponsiveContainer, XAxis, YAxis,
@@ -27,7 +28,7 @@ function useCompactCharts() {
   return compact;
 }
 
-function Donut({ title, subtitle, data, centerValue, centerLabel, emptyText, compact }) {
+function Donut({ title, subtitle, tip, data, centerValue, centerLabel, emptyText, compact }) {
   const [hovered, setHovered] = useState(null);
   const total = data.reduce((sum, d) => sum + d.value, 0);
   const angle = -(hovered?.midAngle || 0) * Math.PI / 180;
@@ -39,7 +40,7 @@ function Donut({ title, subtitle, data, centerValue, centerLabel, emptyText, com
   return (
     <section className="analytics-panel">
       <div className="analytics-panel-heading">
-        <div><h3>{title}</h3><p>{subtitle}</p></div>
+        <div><h3>{title}{tip && <InfoTip text={tip} />}</h3><p>{subtitle}</p></div>
       </div>
       {total === 0 ? <p className="analytics-empty-chart">{emptyText}</p> : (
         <div className="donut-layout">
@@ -105,7 +106,7 @@ function StoryReach({ stories }) {
     <section className="analytics-panel story-reach-panel">
       <div className="analytics-panel-heading">
         <div>
-          <h3>Abot ng bawat kuwento</h3>
+          <h3>Abot ng bawat kuwento<InfoTip text="Ipinapakita ang hanggang 5 kuwentong pinakamaraming natatanging mag-aaral ang nagsimula. Mas mahaba ang bar, mas popular ang kuwento. Makakatulong ito para malaman kung aling kuwento ang dapat unahing pagandahin." /></h3>
           <p>Natatanging mag-aaral na nagsimula sa bawat kuwento; nangunguna ang may pinakamaraming nagsimula.</p>
         </div>
       </div>
@@ -193,7 +194,7 @@ function DailyProgressChart({ stories, dailyProgress, compact }) {
   return (
     <section className="analytics-panel daily-progress-panel">
       <div className="analytics-panel-heading">
-        <div><h3>Pag-unlad ng mga mag-aaral bawat araw</h3><p>Bilang ng mga mag-aaral na umusad sa bawat kuwento sa nakalipas na 28 araw.</p></div>
+        <div><h3>Pag-unlad ng mga mag-aaral bawat araw<InfoTip text="Bawat linya ay isang kuwento at bawat tuldok ay isang araw sa nakalipas na 28 araw. Mas mataas ang tuldok, mas maraming mag-aaral ang umusad sa araw na iyon. Ilagay ang cursor sa tuldok para sa tamang eksena, pagsubok at mali. Pindutin ang pangalan ng kuwento para ihiwalay ito." /></h3><p>Bilang ng mga mag-aaral na umusad sa bawat kuwento sa nakalipas na 28 araw.</p></div>
       </div>
       {!activeStories.length || !hasActivity ? <p className="analytics-empty-chart">Wala pang umusad na mag-aaral sa panahong ito.</p> : <>
         <div className="daily-progress-legend" aria-label="Pumili ng kuwento sa tsart">
@@ -244,6 +245,7 @@ export default function StoryInsightsCharts({ stories, sessions = [], dailyProgr
         <StoryReach stories={stories} />
         <Donut
           title="Estado ng mga kamakailang sesyon"
+          tip="Hati ng mga kamakailang sesyon ayon sa estado: natapos, kasalukuyang naglalaro, o hindi tinapos. Kung malaki ang 'hindi tinapos', maaaring mahirap o nakakabagot ang ilang bahagi ng kuwento. Ang numero sa gitna ay kabuuang sesyon."
           subtitle="Mula sa pinakabagong mga sesyon na naitala."
           data={statusData}
           centerValue={sessions.length}

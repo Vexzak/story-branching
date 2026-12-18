@@ -5,21 +5,22 @@ import {
   SceneAttemptsChart,
   SceneReachChart,
 } from './StoryAnalyticsCharts';
+import InfoTip from './InfoTip';
 
-function DetailTile({ label, value, hint, color }) {
+function DetailTile({ label, value, hint, color, tip }) {
   return (
     <div className="story-detail-tile" style={{ '--story-accent': color }}>
-      <span>{label}</span>
+      <span>{label}{tip && <InfoTip text={tip} />}</span>
       <strong>{value}</strong>
       {hint && <small>{hint}</small>}
     </div>
   );
 }
 
-function Highlight({ title, scene, detail, color, tone }) {
+function Highlight({ title, scene, detail, color, tone, tip }) {
   return (
     <div className={`story-highlight story-highlight-${tone}`} style={{ '--story-accent': color }}>
-      <span>{title}</span>
+      <span>{title}{tip && <InfoTip text={tip} />}</span>
       {scene ? <>
         <strong>{scene.title}</strong>
         <small>{detail(scene)}</small>
@@ -28,10 +29,10 @@ function Highlight({ title, scene, detail, color, tone }) {
   );
 }
 
-function Panel({ title, subtitle, children, className = '' }) {
+function Panel({ title, subtitle, tip, children, className = '' }) {
   return (
     <section className={`analytics-panel story-detail-chart-panel ${className}`}>
-      <div className="analytics-panel-heading"><div><h3>{title}</h3><p>{subtitle}</p></div></div>
+      <div className="analytics-panel-heading"><div><h3>{title}{tip && <InfoTip text={tip} />}</h3><p>{subtitle}</p></div></div>
       {children}
     </section>
   );
@@ -73,10 +74,10 @@ export default function StoryDetailsModal({ story, onClose }) {
 
         <div className="story-modal-body">
           <div className="story-detail-tiles">
-            <DetailTile label="Antas ng tagumpay" value={`${story.successRate}%`} hint="mga mag-aaral na nakatapos" color={story.color} />
-            <DetailTile label="Mga mag-aaral na nagsimula" value={story.startedStudents} color={story.color} />
-            <DetailTile label="Mga mag-aaral na nakatapos" value={story.finishedStudents} color={story.color} />
-            <DetailTile label="Karaniwang pagsubok bawat eksena" value={story.averageAttemptsPerScene ?? '—'} hint={story.averageAttemptsPerScene === null ? 'Wala pang naitalang nakapasa' : 'sa mga mag-aaral na nakapasa'} color={story.color} />
+            <DetailTile tip="Porsyento ng mga nagsimula sa kuwentong ito na nakatapos nito." label="Antas ng tagumpay" value={`${story.successRate}%`} hint="mga mag-aaral na nakatapos" color={story.color} />
+            <DetailTile tip="Bilang ng natatanging mag-aaral na nagsimulang maglaro ng kuwentong ito." label="Mga mag-aaral na nagsimula" value={story.startedStudents} color={story.color} />
+            <DetailTile tip="Bilang ng mag-aaral na umabot sa dulo ng kuwento." label="Mga mag-aaral na nakatapos" value={story.finishedStudents} color={story.color} />
+            <DetailTile tip="Karaniwang bilang ng pagsubok bago makapasa sa isang eksena. Mas mataas ang numero, mas mahirap ang kuwento." label="Karaniwang pagsubok bawat eksena" value={story.averageAttemptsPerScene ?? '—'} hint={story.averageAttemptsPerScene === null ? 'Wala pang naitalang nakapasa' : 'sa mga mag-aaral na nakapasa'} color={story.color} />
           </div>
 
           {!story.hasData ? (
@@ -88,14 +89,14 @@ export default function StoryDetailsModal({ story, onClose }) {
           ) : <>
             <div className="story-highlights">
               <Highlight
-                tone="hard"
+                tone="hard" tip="Ang eksenang pinakamaraming pagsubok ang kinailangan bago makapasa; dito pinakanahihirapan ang mga mag-aaral."
                 title="Pinakamahirap na eksena"
                 scene={story.hardestScene}
                 detail={(scene) => `Kinailangan ng mga mag-aaral ng ${scene.avgAttempts} pagsubok sa karaniwan bago makapasa.`}
                 color={story.color}
               />
               <Highlight
-                tone="drop"
+                tone="drop" tip="Ang eksenang pinakamaraming nakarating pero wala pang naitatalang tamang sagot; posibleng dito sila natitigil."
                 title="Pinakamaraming hindi pa nakapasa"
                 scene={story.dropoffScene}
                 detail={(scene) => `${scene.droppedOff} sa ${scene.reachedStudents} mag-aaral na nakarating sa eksenang ito ang wala pang naitatalang tamang sagot.`}
@@ -104,26 +105,26 @@ export default function StoryDetailsModal({ story, onClose }) {
             </div>
 
             <div className="modal-chart-pair">
-              <Panel title="Resulta ng mga eksena" subtitle="Nakapasa laban sa wala pang tamang sagot, sa lahat ng eksena.">
+              <Panel tip="Paghahambing ng mga nakapasa at ng mga nakarating sa eksena pero wala pang tamang sagot. Ang porsyento sa gitna ay ang bahagi ng nakapasa; mas mataas, mas maganda." title="Resulta ng mga eksena" subtitle="Nakapasa laban sa wala pang tamang sagot, sa lahat ng eksena.">
                 <PassOutcomeDonut scenes={scenesWithData} color={story.color} />
               </Panel>
-              <Panel title="Hati ng mga pagsubok" subtitle="Ilang pagsubok ang kinailangan bago makapasa.">
+              <Panel tip="Ipinapakita kung nakapasa ang mga mag-aaral sa una, ikalawa, ikatlo, o ikaapat na pagsubok pataas. Kung malaki ang bahagi ng unang pagsubok, madali ang kuwento; kung malaki ang 4 o higit pa, mahirap ito. Ang numero sa gitna ay kabuuang pagpasa." title="Hati ng mga pagsubok" subtitle="Ilang pagsubok ang kinailangan bago makapasa.">
                 {hasSceneAttempts
                   ? <AttemptsDonut scenes={story.scenes} color={story.color} />
                   : <p className="analytics-empty-chart">Lalabas ito kapag may mga mag-aaral nang nakapasa.</p>}
               </Panel>
             </div>
 
-            <Panel title="Mga mag-aaral na nakarating sa bawat eksena" subtitle="Ihambing ang bilang ng mga nakarating at nakapasa sa isang eksena.">
+            <Panel tip="Bawat pares ng bar ay isang eksena: ang berde ay ang mga nakarating at ang kulay ng kuwento ay ang mga nakapasa. Malaking agwat ang nagpapakitang maraming natigil sa eksenang iyon." title="Mga mag-aaral na nakarating sa bawat eksena" subtitle="Ihambing ang bilang ng mga nakarating at nakapasa sa isang eksena.">
               {scenesWithData.length ? <SceneReachChart scenes={scenesWithData} color={story.color} /> : <p className="analytics-empty-chart">Wala pang naitalang pagpili sa mga eksena.</p>}
             </Panel>
 
-            <Panel title="Mga pagsubok bago makapasa" subtitle="Isang beses binibilang ang bawat mag-aaral sa bawat eksena, batay sa una niyang matagumpay na paglalaro.">
+            <Panel tip="Bawat bar ay isang eksena at hinahati ayon sa pagsubok kung kailan nakapasa ang mga mag-aaral. Mas maraming kulay ng ikalawa at higit pang pagsubok, mas mahirap ang eksena." title="Mga pagsubok bago makapasa" subtitle="Isang beses binibilang ang bawat mag-aaral sa bawat eksena, batay sa una niyang matagumpay na paglalaro.">
               {hasSceneAttempts ? <SceneAttemptsChart scenes={story.scenes} color={story.color} /> : <p className="analytics-empty-chart">Lalabas ang bilang ng mga pagsubok kapag may mga mag-aaral nang nakapasa sa mga eksena.</p>}
             </Panel>
 
             <section className="analytics-panel story-scene-list-panel">
-              <div className="analytics-panel-heading"><div><h3>Mga tala sa bawat eksena</h3><p>Maiikling buod ng progreso ng mga mag-aaral.</p></div></div>
+              <div className="analytics-panel-heading"><div><h3>Mga tala sa bawat eksena<InfoTip text="Maikling buod ng bawat eksena: ilan ang nakarating, nakapasa, at ilang pagsubok ang karaniwang kailangan." /></h3><p>Maiikling buod ng progreso ng mga mag-aaral.</p></div></div>
               <ol className="story-scene-list">
                 {story.scenes.map((scene, index) => {
                   const reached = Number(scene.reachedStudents) || 0;
@@ -149,7 +150,7 @@ export default function StoryDetailsModal({ story, onClose }) {
             </section>
 
             <section className="analytics-panel story-scene-list-panel">
-              <div className="analytics-panel-heading"><div><h3>Pinakamadalas na napiling maling sagot</h3><p>Ito ang mga maling sagot na pinakamadalas piliin ng mga mag-aaral.</p></div></div>
+              <div className="analytics-panel-heading"><div><h3>Pinakamadalas na napiling maling sagot<InfoTip text="Mga maling sagot na pinakamaraming beses napili. Kung may sagot na paulit-ulit na pinipili, maaaring nakalilito ang tanong o ang mga pagpipilian." /></h3><p>Ito ang mga maling sagot na pinakamadalas piliin ng mga mag-aaral.</p></div></div>
               {story.mostWrongAnswers.length ? (
                 <ol className="wrong-answer-list">
                   {story.mostWrongAnswers.map((answer, index) => (

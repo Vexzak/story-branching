@@ -1,0 +1,55 @@
+ISIP-SANGAY
+USER MANUAL
+Student and Administrator Guide
+Branching Story Progressive Web App
+Prepared December 11, 2026
+About this guide
+This manual explains the student experience first and the administrator tools second. Each numbered figure follows the same order: title, application screenshot, and a short feature description. The student story shelf intentionally shows one representative story.
+Install note: the app is a Progressive Web App and can be installed from a supported browser when the deployed site is available.
+
+Student View
+Figure 1. Student Sign-in Page
+
+Figure 1 shows the student and administrator sign-in form. Enter the registered email address and password, then select â€œMag-log in.â€ The password field includes a visibility control, and the links below the form open account registration or password recovery. After successful sign-in, students are sent to their story shelf and administrators are directed to the admin dashboard according to their assigned role.
+
+Figure 2. Student Registration Form
+
+Figure 2 shows the public student registration form. A new student enters an email address, username, password, and matching password confirmation; the display name is optional. The form validates the submitted values and reports field errors so they can be corrected. Public registration creates student access only. Administrator accounts are created by a superadmin from the admin account page.
+
+Figure 3. Student Story Shelf: One Story
+
+Figure 3 shows the student home page with one representative story card, including its illustrated thumbnail, title, and short description. Selecting an unlocked card opens the story. A completed story can display a completion badge, while later stories may remain locked until the previous story is finished; stories marked private by a teacher are unavailable to students. The top navigation displays the signed-in username and provides sign-out.
+
+Figure 4. Interactive Story Choice Screen
+
+Figure 4 shows a decision scene in the story player, with its illustrated background, narration context, and two available choices. Selecting a choice follows its configured branch; an incorrect choice can show feedback and allow the student to try again, while a correct choice advances the story toward its ending. The book button opens the full story text. The player also supports landscape orientation, story music and scene sound, replay, and offline progress that synchronizes when the device reconnects.
+
+Figure 5. Student Password Recovery Request
+
+Figure 5 shows the password-help form where a student submits their username to request assistance. The request is reviewed by an administrator rather than changing the password immediately. The student can revisit the recovery-status page to see whether the request is pending, approved, or rejected. When approved, a password-reset link is sent to the email address already associated with the account so the student can choose a new password.
+
+Admin View
+Figure 6. Admin Story Analytics Dashboard
+
+Figure 6 shows the admin dashboard with its story-analysis tab selected. Summary cards show total students, completion, and the easiest and hardest stories; each story card includes a thumbnail, completion rate, students started and finished, average attempts, and hardest scene. The statistics tab provides charts for daily progress, story completion, difficulty, reach, and recent session status. Recent student activity and a hardest-story comparison are also shown. Select a story card to open scene-level analysis, or refresh the dashboard to retrieve current data. The displayed values are sample figures.
+
+Figure 7. Student Records and Performance History
+
+Figure 7 shows the student account list with search and role filters. Each row shows the student identity, account role, registration date, number of play sessions, completed stories, and last activity, with controls to open the record or edit account role. The record detail view summarizes performance by story and scene, and lets the admin inspect individual playthroughs and the chronological choice log. Administrators can also remove a student account and its associated play history.
+
+Figure 8. Story Library and Availability Controls
+
+Figure 8 shows the story-management page with the story thumbnail, published status, and description. Admins can create a story, open an existing story for editing, reorder stories, decide whether later stories unlock only after the previous one is completed, and switch a story between public and private. The sequence must be saved after order or unlock settings change. Draft stories are not shown to students as published content.
+
+Figure 9. Story and Scene Editor
+
+Figure 9 shows the editorâ€™s three steps for story information, scene building, and review/publishing. Story information includes the title, author, description, full text, cover image, and background music. In the scene step, admins add and reorder start, narrative, decision, failure, and ending scenes; edit narration and dialogue; set scene backgrounds and sound effects; and arrange characters or objects with entrance animations. The story map shows how choices connect scenes and flags missing links. Admins can configure correct choices, destinations, and failure feedback, preview scenes, validate the story, and publish or unpublish it.
+
+Figure 10. Admin Password Recovery Review
+
+Figure 10 shows the password-reset request dialog opened from the notification bell. It lists the requesting student and the time of the request, and gives the admin explicit approve and reject actions. Approval sends a reset link to the studentâ€™s registered email through the configured email service; rejection is reflected on the studentâ€™s recovery-status page. The pending-request count appears beside the navigation control and updates after a decision.
+
+Figure 11. Administrator Account Management
+
+Figure 11 shows the admin account page available to superadmins. The creation form collects the new administratorâ€™s email, username, display name, and initial password, and includes an option to grant superadmin access. A superadmin can create and manage other administrators, while a regular admin cannot. The table below lists existing admins, their usernames, email addresses, access level, and creation date.
+TABLES

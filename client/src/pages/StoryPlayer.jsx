@@ -129,11 +129,16 @@ async function prefetchStoryAssets(pack) {
     while (cursor < urlsToFetch.length) {
       const url = urlsToFetch[cursor++];
       try {
-        const audioCache = audioUrls.has(url) ? await caches.open('story-assets-v2') : null;
-        if (audioCache) {
-          const existing = await audioCache.match(url);
-          if (existing && existing.status !== 200) await audioCache.delete(url);
+        const assetCache = 'caches' in window ? await caches.open('story-assets-v2') : null;
+        const existing = assetCache ? await assetCache.match(url) : null;
+        // Already saved on this device: do not download it from storage again.
+        if (existing && (existing.status === 200 || existing.type === 'opaque')
+          && !(audioUrls.has(url) && existing.status !== 200)) {
+          if (audioUrls.has(url)) readyAudioUrls.add(url);
+          continue;
         }
+        if (existing && audioUrls.has(url)) await assetCache.delete(url);
+        const audioCache = audioUrls.has(url) ? assetCache : null;
         const response = await fetch(url);
         if (!response.ok && response.type !== 'opaque') {
           throw new Error(`Asset request failed (${response.status})`);

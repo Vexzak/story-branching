@@ -4586,3 +4586,19 @@ body:has(.kids-home) {
   box-sizing: border-box;
   white-space: normal;
 }
+
+/* Info tooltips (admin dashboard) */
+.info-tip { display: inline-flex; vertical-align: middle; margin-left: 6px; }
+.info-tip-btn {
+  width: 18px; height: 18px; padding: 0; border-radius: 50%;
+  border: 1px solid #94a3b8; background: #fff; color: #475569;
+  font: italic 700 11px/1 Georgia, serif; cursor: help;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.info-tip-btn:hover, .info-tip-btn:focus-visible { background: #2563eb; border-color: #2563eb; color: #fff; outline: none; }
+.info-tip-bubble {
+  position: fixed; z-index: 2000; padding: 10px 12px; border-radius: 8px;
+  background: #0f172a; color: #f8fafc; font: 400 12.5px/1.45 inherit;
+  text-align: left; box-shadow: 0 8px 24px rgba(15, 23, 42, .25); pointer-events: none;
+  white-space: normal; text-transform: none; letter-spacing: normal;
+}

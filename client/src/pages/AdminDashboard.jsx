@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '../api';
 import StoryAnalyticsDashboard from '../components/admin/StoryAnalyticsDashboard';
+import InfoTip from '../components/admin/InfoTip';
 
 function RecentActivity({ sessions }) {
   const [showAll, setShowAll] = useState(false);
@@ -31,7 +32,7 @@ function RecentActivity({ sessions }) {
     <>
     <section className="analytics-panel analytics-recent-panel">
       <div className="analytics-panel-heading">
-        <div><h2>Aktibidad kamakailan</h2><p>Pinakabagong aktibidad ng mga mag-aaral sa mga kuwento.</p></div>
+        <div><h2>Aktibidad kamakailan<InfoTip text="Listahan ng pinakabagong galaw ng mga mag-aaral: sino ang nagsimula, bumalik, o nakatapos ng kuwento, at kailan. Pindutin ang 'Tingnan lahat' para sa buong listahan." /></h2><p>Pinakabagong aktibidad ng mga mag-aaral sa mga kuwento.</p></div>
         <div className="analytics-recent-actions">
           {sessions.length > 5 && (
             <button
@@ -116,7 +117,7 @@ export default function AdminDashboard() {
       <StoryAnalyticsDashboard analytics={data.analytics} sessions={sessions} weeklyStats={data.dashboard.stats} />
       <div className="admin-lower-grid">
         <section className="analytics-panel admin-hardest-panel">
-          <div className="analytics-panel-heading"><div><h2>Pinakamahirap na kuwento</h2><p>Batay sa karaniwang bilang ng pagsubok bawat eksena.</p></div></div>
+          <div className="analytics-panel-heading"><div><h2>Pinakamahirap na kuwento<InfoTip text="Ranggo ng mga kuwento ayon sa karaniwang bilang ng pagsubok bawat eksena. Mas mataas ang numero at mas mahaba ang bar, mas nahihirapan ang mga mag-aaral. Ang '—' ay nangangahulugang wala pang datos." /></h2><p>Batay sa karaniwang bilang ng pagsubok bawat eksena.</p></div></div>
           <div className="admin-hardest-table-wrap">
             <table className="admin-hardest-table">
               <thead><tr><th>#</th><th>Kuwento</th><th><span className="sr-only">Paghahambing</span></th><th>Karaniwang pagsubok</th></tr></thead>

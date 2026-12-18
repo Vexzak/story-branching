@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import StoryDetailsModal from './StoryDetailsModal';
 import StoryInsightsCharts from './StoryInsightsCharts';
+import InfoTip from './InfoTip';
 
 const STORY_COLORS = ['#2563eb'];
 
@@ -22,12 +23,12 @@ function Icon({ name }) {
   );
 }
 
-function SummaryCard({ label, value, hint, accent, icon, text, trend }) {
+function SummaryCard({ label, value, hint, accent, icon, text, trend, tip }) {
   return (
     <article className="analytics-summary-card" style={{ '--summary-accent': accent }}>
       <span className="analytics-summary-icon"><Icon name={icon} /></span>
       <div className="analytics-summary-content">
-        <span className="analytics-summary-label">{label}</span>
+        <span className="analytics-summary-label">{label}{tip && <InfoTip text={tip} label={`Ano ang ${label}?`} />}</span>
         <strong className={text ? 'analytics-summary-value analytics-summary-value-text' : 'analytics-summary-value'}>{value}</strong>
         {trend ? <div className="analytics-summary-foot">
           <span className={`analytics-summary-trend is-${trend.direction}`}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>{trend.value}</span>
@@ -82,10 +83,10 @@ export default function StoryAnalyticsDashboard({ analytics, sessions = [], week
   return (
     <div className="story-analytics stack">
       <section className="analytics-summary-grid" aria-label="Overall story statistics">
-        <SummaryCard icon="users" label="Kabuuang mag-aaral" value={summary.totalStudents} hint="kumpara sa nakaraang linggo" trend={{ value: weeklyStats?.studentsAddedThisWeek ?? 0, direction: weeklyStats?.studentsAddedThisWeek > 0 ? 'up' : 'flat' }} accent="#2563eb" />
-        <SummaryCard icon="check" label="Pagkumpleto" value={`${weeklyStats?.currentWeekCompletionRate ?? summary.completionRate}%`} hint="kumpara sa nakaraang linggo" trend={weeklyStats?.completionRateChange === null || weeklyStats?.completionRateChange === undefined ? null : { value: `${Math.abs(weeklyStats.completionRateChange)}%`, direction: weeklyStats.completionRateChange > 0 ? 'up' : weeklyStats.completionRateChange < 0 ? 'down' : 'flat' }} accent="#2563eb" />
-        <SummaryCard text icon="smile" label="Pinakamadaling kuwento" value={summary.easiestStory?.title || 'Kulang ang datos'} hint={summary.easiestStory ? `${summary.easiestStory.averageAttemptsPerScene} karaniwang pagsubok bawat eksena` : 'Wala pang sapat na datos ng pagsubok'} accent="#2563eb" />
-        <SummaryCard text icon="flag" label="Pinakamahirap na kuwento" value={summary.hardestStory?.title || 'Kulang ang datos'} hint={summary.hardestStory ? `${summary.hardestStory.averageAttemptsPerScene} karaniwang pagsubok bawat eksena` : 'Wala pang sapat na datos ng pagsubok'} accent="#2563eb" />
+        <SummaryCard tip="Kabuuang bilang ng mga rehistradong mag-aaral. Ang numero sa ibaba ay ang dagdag na mag-aaral ngayong linggo kumpara sa nakaraang linggo." icon="users" label="Kabuuang mag-aaral" value={summary.totalStudents} hint="kumpara sa nakaraang linggo" trend={{ value: weeklyStats?.studentsAddedThisWeek ?? 0, direction: weeklyStats?.studentsAddedThisWeek > 0 ? 'up' : 'flat' }} accent="#2563eb" />
+        <SummaryCard tip="Porsyento ng mga nagsimulang kuwento na natapos ngayong linggo. Ang berdeng pataas o pulang pababang palatandaan ay ang pagbabago kumpara sa nakaraang linggo." icon="check" label="Pagkumpleto" value={`${weeklyStats?.currentWeekCompletionRate ?? summary.completionRate}%`} hint="kumpara sa nakaraang linggo" trend={weeklyStats?.completionRateChange === null || weeklyStats?.completionRateChange === undefined ? null : { value: `${Math.abs(weeklyStats.completionRateChange)}%`, direction: weeklyStats.completionRateChange > 0 ? 'up' : weeklyStats.completionRateChange < 0 ? 'down' : 'flat' }} accent="#2563eb" />
+        <SummaryCard text tip="Ang kuwentong may pinakakaunting karaniwang pagsubok bawat eksena bago makapasa ang mga mag-aaral; ibig sabihin, pinakamadali ito para sa kanila." icon="smile" label="Pinakamadaling kuwento" value={summary.easiestStory?.title || 'Kulang ang datos'} hint={summary.easiestStory ? `${summary.easiestStory.averageAttemptsPerScene} karaniwang pagsubok bawat eksena` : 'Wala pang sapat na datos ng pagsubok'} accent="#2563eb" />
+        <SummaryCard text tip="Ang kuwentong may pinakamaraming karaniwang pagsubok bawat eksena; ibig sabihin, dito pinakanahihirapan ang mga mag-aaral at maaaring kailangan ng dagdag na gabay." icon="flag" label="Pinakamahirap na kuwento" value={summary.hardestStory?.title || 'Kulang ang datos'} hint={summary.hardestStory ? `${summary.hardestStory.averageAttemptsPerScene} karaniwang pagsubok bawat eksena` : 'Wala pang sapat na datos ng pagsubok'} accent="#2563eb" />
       </section>
 
       {stories.length === 0 ? <EmptyStories /> : <>
@@ -113,7 +114,7 @@ export default function StoryAnalyticsDashboard({ analytics, sessions = [], week
               </div>
               <div className="analytics-flip-face analytics-flip-back" aria-hidden={!showAnalysis}>
                 <div className="analytics-section-heading">
-                  <div><h2>Pagsusuri ng mga Kuwento</h2><p>Pumili ng kuwento para buksan ang detalyadong ulat at mga tsart ng bawat eksena.</p></div>
+                  <div><h2>Pagsusuri ng mga Kuwento<InfoTip text="Mga card ng bawat kuwento: porsyento ng pagkumpleto, bilang ng tumapos kumpara sa nagsimula, karaniwang pagsubok bawat eksena, at ang pinakamahirap na eksena. Pindutin ang card para sa detalyadong ulat." /></h2><p>Pumili ng kuwento para buksan ang detalyadong ulat at mga tsart ng bawat eksena.</p></div>
                   <span>{stories.length} kuwento</span>
                 </div>
                 <div className="analytics-story-grid">

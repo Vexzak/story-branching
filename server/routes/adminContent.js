@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import express, { Router } from 'express';
+import sharp from 'sharp';
 import { supabaseAdmin } from '../supabase.js';
 import { requireAuth, requireAdmin } from '../middleware/auth.js';
 import { HttpError } from '../middleware/error.js';
@@ -602,6 +603,25 @@ function looksLikeImage(buf, mime) {
   return false;
 }
 
+// Re-encode uploads as WebP and cap the size. This keeps storage egress low
+// because every student downloads these files. Falls back to the original
+// bytes if the image cannot be processed (e.g. sharp unavailable).
+const MAX_IMAGE_DIMENSION = { cover: 1000, background: 1920, asset: 1200 };
+async function optimizeImage(buffer, kind) {
+  try {
+    const max = MAX_IMAGE_DIMENSION[kind] ?? 1600;
+    const optimized = await sharp(buffer)
+      .rotate()
+      .resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toBuffer();
+    if (optimized.length < buffer.length) return { body: optimized, mime: 'image/webp', ext: 'webp' };
+  } catch (err) {
+    console.warn('Image optimization skipped:', err.message);
+  }
+  return null;
+}
+
 async function resolveImageTarget(storyId, kind, sceneId) {
   assertUuid(storyId, 'story id');
   if (kind === 'cover') {
@@ -641,10 +661,15 @@ router.post(
       const { kind, sceneId } = req.query;
       const target = await resolveImageTarget(storyId, kind, sceneId);
 
-      const path = `${storyId}/${kind}-${randomUUID()}.${ext}`;
+      const optimized = await optimizeImage(req.body, kind);
+      const finalBody = optimized?.body ?? req.body;
+      const finalMime = optimized?.mime ?? mime;
+      const finalExt = optimized?.ext ?? ext;
+
+      const path = `${storyId}/${kind}-${randomUUID()}.${finalExt}`;
       const { error: uploadError } = await supabaseAdmin.storage
         .from(BUCKET)
-        .upload(path, req.body, { contentType: mime, upsert: false, cacheControl: '31536000' });
+        .upload(path, finalBody, { contentType: finalMime, upsert: false, cacheControl: '31536000' });
       if (uploadError) throw uploadError;
 
       const url = supabaseAdmin.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
